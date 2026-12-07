@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/og"
+    },
+    {
+      "source": "/((?!api/|assets/|src/|index\\.html|robots\\.txt|sitemap\\.xml|favicon\\.ico|google[a-z0-9]+\\.html).*)",
+      "destination": "/api/og"
+    }
+  ]
+}

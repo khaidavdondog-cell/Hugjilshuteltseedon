@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="mn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CivicPulse — Иргэний Нийгмийн Платформ</title>
+    <meta
+      name="description"
+      content="Боловсролын тэгш хүртээмж, орон нутгийн эрүүл мэнд, байгаль орчны хамгааллын төлөө олон нийтийг нэгтгэсэн ил тод иргэний нийгмийн платформ."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CivicPulse" />
+    <meta property="og:title" content="CivicPulse — Иргэний Нийгмийн Платформ" />
+    <meta
+      property="og:description"
+      content="Боловсролын тэгш хүртээмж, орон нутгийн эрүүл мэнд, байгаль орчны хамгааллын төлөө олон нийтийг нэгтгэсэн ил тод иргэний нийгмийн платформ."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CivicPulse — Иргэний Нийгмийн Платформ" />
+    <meta
+      name="twitter:description"
+      content="Боловсролын тэгш хүртээмж, орон нутгийн эрүүл мэнд, байгаль орчны хамгааллын төлөө олон нийтийг нэгтгэсэн ил тод иргэний нийгмийн платформ."
+    />
+    <script type="application/ld+json" id="civicpulse-org-jsonld">
+      {
+        "@context": "https://schema.org",
+        "@type": "NGO",
+        "name": "CivicPulse",
+        "description": "An open civil society initiative uniting citizens, volunteers, and partners for equitable education, community healthcare, and sustainable ecosystems."
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700;800&family=Cormorant+Garamond:wght@600;700&family=Fira+Sans:wght@400;500;600;700&family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Lora:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Montserrat:wght@600;700;800&family=Oswald:wght@500;600;700&family=PT+Sans:wght@400;700&family=PT+Serif:wght@700&family=Playfair+Display:wght@600;700;800&family=Rubik:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('civicpulse_theme');
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="antialiased selection:bg-[var(--accent-primary)] selection:text-[var(--accent-primary-ink)]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

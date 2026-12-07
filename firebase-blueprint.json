@@ -1,0 +1,712 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "White-label organization branding, bilingual hero copy, accent palette, and contact details.",
+      "type": "object",
+      "properties": {
+        "orgNameMn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "orgNameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "taglineMn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "taglineEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "heroPrefixMn": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "heroPrefixEn": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "heroAccentPrimaryMn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "heroAccentPrimaryEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "heroMiddleMn": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "heroMiddleEn": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "heroAccentSecondaryMn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "heroAccentSecondaryEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "heroSubtitleMn": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "heroSubtitleEn": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "accentPrimary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "accentSecondary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "contactEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "contactPhone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "addressMn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "addressEn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "logoUrl": { "type": "string", "minLength": 0, "maxLength": 65000, "description": "Optional hosted HTTPS logo URL or compact PNG/JPEG/WebP data URI." },
+        "socialFacebook": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "socialInstagram": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "socialX": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "socialLinkedin": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "socialYoutube": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "socialWebsite": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "gaMeasurementId": { "type": "string", "minLength": 0, "maxLength": 20, "pattern": "^(|G-[A-Z0-9]{4,16})$", "description": "Optional Google Analytics 4 Measurement ID editable from Admin Dashboard." },
+        "firestoreAnalyticsEnabled": { "type": "boolean", "description": "Toggle Firestore click telemetry writes (turn off on Spark plan when GA4 is active)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orgNameMn",
+        "orgNameEn",
+        "taglineMn",
+        "taglineEn",
+        "heroPrefixMn",
+        "heroPrefixEn",
+        "heroAccentPrimaryMn",
+        "heroAccentPrimaryEn",
+        "heroMiddleMn",
+        "heroMiddleEn",
+        "heroAccentSecondaryMn",
+        "heroAccentSecondaryEn",
+        "heroSubtitleMn",
+        "heroSubtitleEn",
+        "accentPrimary",
+        "accentSecondary",
+        "contactEmail",
+        "contactPhone",
+        "addressMn",
+        "addressEn",
+        "logoUrl",
+        "socialFacebook",
+        "socialInstagram",
+        "socialX",
+        "socialLinkedin",
+        "socialYoutube",
+        "socialWebsite",
+        "gaMeasurementId",
+        "firestoreAnalyticsEnabled",
+        "updatedAt"
+      ]
+    },
+    "StatItem": {
+      "title": "StatItem",
+      "description": "Quantified social impact metric displayed in the hero bento grid and statistics showcase.",
+      "type": "object",
+      "properties": {
+        "value": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "labelMn": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "labelEn": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "descriptionMn": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "descriptionEn": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "periodMn": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "periodEn": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "variant": { "type": "string", "enum": ["dark", "lime", "lavender"] },
+        "featuredInHero": { "type": "boolean" },
+        "order": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "value",
+        "labelMn",
+        "labelEn",
+        "descriptionMn",
+        "descriptionEn",
+        "periodMn",
+        "periodEn",
+        "variant",
+        "featuredInHero",
+        "order",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Civil society program or initiative across education, health, environment, or community.",
+      "type": "object",
+      "properties": {
+        "titleMn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "summaryMn": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "summaryEn": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "descriptionMn": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "descriptionEn": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "category": { "type": "string", "enum": ["education", "health", "environment", "community"] },
+        "status": { "type": "string", "enum": ["active", "completed", "upcoming"] },
+        "locationMn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "locationEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetAmount": { "type": "number" },
+        "raisedAmount": { "type": "number" },
+        "beneficiaries": { "type": "number" },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titleMn",
+        "titleEn",
+        "summaryMn",
+        "summaryEn",
+        "descriptionMn",
+        "descriptionEn",
+        "category",
+        "status",
+        "locationMn",
+        "locationEn",
+        "targetAmount",
+        "raisedAmount",
+        "beneficiaries",
+        "imageUrl",
+        "featured",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Partner": {
+      "title": "Partner",
+      "description": "Partner organization collaborating with the CSO.",
+      "type": "object",
+      "properties": {
+        "nameMn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["international", "government", "private", "cso"] },
+        "descriptionMn": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "descriptionEn": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "website": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "logoMonogram": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "sinceYear": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "nameMn",
+        "nameEn",
+        "type",
+        "descriptionMn",
+        "descriptionEn",
+        "website",
+        "logoMonogram",
+        "sinceYear",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Bilingual news post, impact story, event announcement, or press release.",
+      "type": "object",
+      "properties": {
+        "titleMn": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "excerptMn": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "excerptEn": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "contentMn": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "contentEn": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "category": { "type": "string", "enum": ["news", "story", "event", "press"] },
+        "author": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "readMinutes": { "type": "number" },
+        "publishedDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titleMn",
+        "titleEn",
+        "excerptMn",
+        "excerptEn",
+        "contentMn",
+        "contentEn",
+        "category",
+        "author",
+        "readMinutes",
+        "publishedDate",
+        "imageUrl",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReportDocument": {
+      "title": "ReportDocument",
+      "description": "Public annual report, policy brief, research paper, or financial audit.",
+      "type": "object",
+      "properties": {
+        "titleMn": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "summaryMn": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "summaryEn": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "reportType": { "type": "string", "enum": ["annual", "research", "policy", "financial"] },
+        "year": { "type": "number" },
+        "pages": { "type": "number" },
+        "fileSize": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "downloadUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "highlightsMn": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "highlightsEn": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titleMn",
+        "titleEn",
+        "summaryMn",
+        "summaryEn",
+        "reportType",
+        "year",
+        "pages",
+        "fileSize",
+        "downloadUrl",
+        "highlightsMn",
+        "highlightsEn",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FaqItem": {
+      "title": "FaqItem",
+      "description": "Bilingual frequently asked question and answer displayed in the public accordion FAQ section.",
+      "type": "object",
+      "properties": {
+        "questionMn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "questionEn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "answerMn": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "answerEn": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["general", "volunteering", "projects", "partnerships"] },
+        "order": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "questionMn",
+        "questionEn",
+        "answerMn",
+        "answerEn",
+        "category",
+        "order",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VolunteerApplication": {
+      "title": "VolunteerApplication",
+      "description": "Volunteer signup submission (contains PII; readable only by admins).",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "interestArea": { "type": "string", "enum": ["education", "health", "environment", "community", "operations"] },
+        "availability": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "skills": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "motivation": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "contacted"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "phone",
+        "interestArea",
+        "availability",
+        "skills",
+        "motivation",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Public contact message (contains PII; readable only by admins).",
+      "type": "object",
+      "properties": {
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["unread", "read", "replied"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "senderName",
+        "senderEmail",
+        "subject",
+        "body",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Newsletter email subscriber (contains PII; readable only by admins).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "language": { "type": "string", "enum": ["mn", "en"] },
+        "status": { "type": "string", "enum": ["active", "unsubscribed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "language", "status", "createdAt", "updatedAt"]
+    },
+    "SiteDesign": {
+      "title": "SiteDesign",
+      "description": "Global website design tokens, hero layout style, typography pairing, spacing, section order, and visibility configuration.",
+      "type": "object",
+      "properties": {
+        "themePreset": { "type": "string", "enum": ["classic", "editorial", "forest", "slate", "ocean", "terracotta", "plum", "nordic", "charcoal_amber", "sage", "custom"] },
+        "bgCanvas": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "bgSubtle": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "surfaceDark": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "inkPrimary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "fontPairing": { "type": "string", "enum": ["modern", "editorial", "geometric", "institutional", "serif_grace", "campaign_bold", "humanist", "slab_research"] },
+        "borderRadius": { "type": "string", "enum": ["rounded", "balanced", "sharp"] },
+        "sectionSpacing": { "type": "string", "enum": ["compact", "comfortable", "spacious"] },
+        "heroLayout": { "type": "string", "enum": ["bento", "split", "minimal", "editorial_banner", "campaign_focus", "compact_directory"] },
+        "heroPhotoStyle": { "type": "string", "enum": ["duotone", "natural"] },
+        "showHeroBento": { "type": "boolean" },
+        "showHeroCommitmentCards": { "type": "boolean" },
+        "headerSticky": { "type": "boolean" },
+        "showFooterNewsletter": { "type": "boolean" },
+        "sectionOrder": { "type": "array", "description": "Ordered list of built-in and custom section IDs (1-20 items)." },
+        "hiddenSections": { "type": "array", "description": "List of hidden/removed built-in section IDs (0-20 items)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "themePreset",
+        "bgCanvas",
+        "bgSubtle",
+        "surfaceDark",
+        "inkPrimary",
+        "fontPairing",
+        "borderRadius",
+        "sectionSpacing",
+        "heroLayout",
+        "heroPhotoStyle",
+        "showHeroBento",
+        "showHeroCommitmentCards",
+        "headerSticky",
+        "showFooterNewsletter",
+        "sectionOrder",
+        "hiddenSections",
+        "updatedAt"
+      ]
+    },
+    "SiteSeo": {
+      "title": "SiteSeo",
+      "description": "Organization SEO metadata, bilingual page titles, meta descriptions, OpenGraph social share image, Twitter card config, keywords, and canonical URL.",
+      "type": "object",
+      "properties": {
+        "siteTitleMn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "siteTitleEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "metaDescriptionMn": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "metaDescriptionEn": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "ogSiteName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ogImageUrl": { "type": "string", "minLength": 0, "maxLength": 220000, "description": "Hosted HTTPS URL, relative app asset path, or auto-compressed 1200x630 OpenGraph image data URI." },
+        "ogImageAltMn": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "ogImageAltEn": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "twitterCard": { "type": "string", "enum": ["summary_large_image", "summary"] },
+        "twitterHandle": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "keywords": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "canonicalUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "googleSiteVerification": { "type": "string", "minLength": 0, "maxLength": 120, "pattern": "^$|^[A-Za-z0-9_\\-]{8,120}$", "description": "Optional Google Search Console HTML meta verification token." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "siteTitleMn",
+        "siteTitleEn",
+        "metaDescriptionMn",
+        "metaDescriptionEn",
+        "ogSiteName",
+        "ogImageUrl",
+        "ogImageAltMn",
+        "ogImageAltEn",
+        "twitterCard",
+        "twitterHandle",
+        "keywords",
+        "canonicalUrl",
+        "updatedAt"
+      ]
+    },
+    "CustomSection": {
+      "title": "CustomSection",
+      "description": "Admin-created custom website section block (banner, split feature, quote, highlights, or FAQ).",
+      "type": "object",
+      "properties": {
+        "blockType": { "type": "string", "enum": ["banner", "split_feature", "quote", "highlights", "faq"] },
+        "surface": { "type": "string", "enum": ["canvas", "subtle", "dark", "accent_primary", "accent_secondary"] },
+        "titleMn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subtitleMn": { "type": "string", "minLength": 0, "maxLength": 320 },
+        "subtitleEn": { "type": "string", "minLength": 0, "maxLength": 320 },
+        "bodyMn": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "bodyEn": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "ctaLabelMn": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "ctaLabelEn": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "ctaHref": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "item1TitleMn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "item1TitleEn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "item1DescMn": { "type": "string", "minLength": 0, "maxLength": 360 },
+        "item1DescEn": { "type": "string", "minLength": 0, "maxLength": 360 },
+        "item2TitleMn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "item2TitleEn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "item2DescMn": { "type": "string", "minLength": 0, "maxLength": 360 },
+        "item2DescEn": { "type": "string", "minLength": 0, "maxLength": 360 },
+        "item3TitleMn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "item3TitleEn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "item3DescMn": { "type": "string", "minLength": 0, "maxLength": 360 },
+        "item3DescEn": { "type": "string", "minLength": 0, "maxLength": 360 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "blockType",
+        "surface",
+        "titleMn",
+        "titleEn",
+        "subtitleMn",
+        "subtitleEn",
+        "bodyMn",
+        "bodyEn",
+        "ctaLabelMn",
+        "ctaLabelEn",
+        "ctaHref",
+        "imageUrl",
+        "item1TitleMn",
+        "item1TitleEn",
+        "item1DescMn",
+        "item1DescEn",
+        "item2TitleMn",
+        "item2TitleEn",
+        "item2DescMn",
+        "item2DescEn",
+        "item3TitleMn",
+        "item3TitleEn",
+        "item3DescMn",
+        "item3DescEn",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin account entry for RBAC verification.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "createdAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Privacy-safe, non-PII user interaction event from PublicHeader, EngagementHub, and PublicFooter for AdminDashboard engagement monitoring.",
+      "type": "object",
+      "properties": {
+        "eventName": {
+          "type": "string",
+          "enum": [
+            "header_logo_click",
+            "header_nav_click",
+            "header_join_cta",
+            "header_theme_toggle",
+            "header_lang_switch",
+            "header_mobile_menu_toggle",
+            "engage_tab_switch",
+            "engage_volunteer_submit",
+            "engage_volunteer_reset",
+            "engage_contact_submit",
+            "engage_contact_reset",
+            "footer_nav_click",
+            "footer_newsletter_submit"
+          ]
+        },
+        "category": { "type": "string", "enum": ["public_header", "engagement_hub", "footer"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "language": { "type": "string", "enum": ["mn", "en"] },
+        "themeMode": { "type": "string", "enum": ["light", "dark"] },
+        "viewport": { "type": "string", "enum": ["mobile", "desktop"] },
+        "path": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "eventName",
+        "category",
+        "label",
+        "language",
+        "themeMode",
+        "viewport",
+        "path",
+        "createdAt"
+      ]
+    },
+    "SiteAbout": {
+      "title": "SiteAbout",
+      "description": "Editable About Us / organization story, mission, vision, values, and leadership summary displayed between Reports and Contact.",
+      "type": "object",
+      "properties": {
+        "titleMn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subtitleMn": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "subtitleEn": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "storyMn": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "storyEn": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "missionMn": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "missionEn": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "visionMn": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "visionEn": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "valuesMn": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "valuesEn": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "foundedYear": { "type": "number", "minimum": 1900, "maximum": 2100 },
+        "teamSizeLabelMn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "teamSizeLabelEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titleMn",
+        "titleEn",
+        "subtitleMn",
+        "subtitleEn",
+        "storyMn",
+        "storyEn",
+        "missionMn",
+        "missionEn",
+        "visionMn",
+        "visionEn",
+        "valuesMn",
+        "valuesEn",
+        "foundedYear",
+        "teamSizeLabelMn",
+        "teamSizeLabelEn",
+        "imageUrl",
+        "updatedAt"
+      ]
+    },
+    "PublicSnapshot": {
+      "title": "PublicSnapshot",
+      "description": "Single-document Spark-plan public read bundle aggregating all published non-PII site content so public visitors require only 1 Firestore read.",
+      "type": "object",
+      "properties": {
+        "settings": { "type": "object" },
+        "design": { "type": "object" },
+        "seo": { "type": "object" },
+        "about": { "type": "object" },
+        "customSections": { "type": "array", "items": { "type": "object" } },
+        "stats": { "type": "array", "items": { "type": "object" } },
+        "projects": { "type": "array", "items": { "type": "object" } },
+        "partners": { "type": "array", "items": { "type": "object" } },
+        "news": { "type": "array", "items": { "type": "object" } },
+        "reports": { "type": "array", "items": { "type": "object" } },
+        "faqs": { "type": "array", "items": { "type": "object" } },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "settings",
+        "design",
+        "seo",
+        "customSections",
+        "stats",
+        "projects",
+        "partners",
+        "news",
+        "reports",
+        "faqs",
+        "version",
+        "updatedAt"
+      ]
+    },
+    "SetupLock": {
+      "title": "SetupLock",
+      "description": "Immutable first-owner claim lock enabling a freshly copied CSO database to claim its initial admin account without code edits.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "claimedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "ownerEmail", "claimedAt"]
+    }
+  },
+  "firestore": {
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global white-label settings document (main)."
+    },
+    "/site_design/{designId}": {
+      "schema": { "$ref": "#/entities/SiteDesign" },
+      "description": "Global website visual design, layout order, and section visibility document (main)."
+    },
+    "/site_seo/{seoId}": {
+      "schema": { "$ref": "#/entities/SiteSeo" },
+      "description": "Global SEO metadata, OpenGraph social share image, and Twitter card settings document (main)."
+    },
+    "/site_about/{aboutId}": {
+      "schema": { "$ref": "#/entities/SiteAbout" },
+      "description": "Global editable About Us organization story, mission, vision, and values document (main)."
+    },
+    "/custom_sections/{sectionId}": {
+      "schema": { "$ref": "#/entities/CustomSection" },
+      "description": "Admin-authored custom design sections displayed on the public page."
+    },
+    "/stats/{statId}": {
+      "schema": { "$ref": "#/entities/StatItem" },
+      "description": "Impact statistics displayed on the public site."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Projects and programs directory."
+    },
+    "/partners/{partnerId}": {
+      "schema": { "$ref": "#/entities/Partner" },
+      "description": "Partner organizations showcase."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "News, stories, and announcements."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportDocument" },
+      "description": "Annual reports and research publications."
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqItem" },
+      "description": "Public frequently asked questions and answers managed from the Admin Dashboard."
+    },
+    "/volunteers/{volunteerId}": {
+      "schema": { "$ref": "#/entities/VolunteerApplication" },
+      "description": "Volunteer signup applications (admin-only reads)."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact form inbox messages (admin-only reads)."
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter mailing list subscribers (admin-only reads)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin directory keyed by Firebase Auth UID."
+    },
+    "/admin_emails/{emailKey}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Email-keyed authorized admin directory so non-technical owners can invite teammate admins by Gmail address."
+    },
+    "/analytics_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Public write-only interaction telemetry events (admin-only reads and cleanup)."
+    },
+    "/public_snapshot/{snapshotId}": {
+      "schema": { "$ref": "#/entities/PublicSnapshot" },
+      "description": "Single-document Spark-plan public read snapshot (main)."
+    },
+    "/setup_lock/{lockId}": {
+      "schema": { "$ref": "#/entities/SetupLock" },
+      "description": "Immutable first-owner bootstrap lock for freshly copied template databases (owner)."
+    }
+  }
+}

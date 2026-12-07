@@ -1,0 +1,8 @@
+{
+  "name": "Remix FARO FOUNDATION - TEST WEBSITE",
+  "description": "Иргэний нийгмийн байгууллагад зориулсан хос хэлтэй (MN/EN) олон нийтийн вэбсайт ба Firebase Админ удирдлагын систем.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,962 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && database == 'ai-studio-d07a2adb-4f30-497d-b03c-fb104385df8d'
+        && request.auth.token.email == 'applemusicgoy1@gmail.com';
+    }
+
+    function isValidEmailKey(id) {
+      return id is string
+        && id.size() >= 3
+        && id.size() <= 120
+        && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          || (
+            request.auth.token.email is string
+            && exists(/databases/$(database)/documents/admin_emails/$(request.auth.token.email.lower()))
+          )
+        )
+      );
+    }
+
+    function validStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function validHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function validHttpUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (val == '' || val.matches('^https?://[^\\s]+$'));
+    }
+
+    function validLogoUrl(val) {
+      return val is string && val.size() <= 65000 && (
+        val == '' ||
+        (val.size() <= 500 && val.matches('^(https?://|/)[^\\s]+$')) ||
+        val.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$')
+      );
+    }
+
+    function validOgImageUrl(val) {
+      return val is string && val.size() <= 220000 && (
+        val == '' ||
+        (val.size() <= 500 && val.matches('^(https?://|/)[^\\s]+$')) ||
+        val.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$')
+      );
+    }
+
+    function validTwitterHandle(val) {
+      return val is string && val.size() <= 60 && (
+        val == '' ||
+        val.matches('^@?[a-zA-Z0-9_]{1,50}$')
+      );
+    }
+
+    function validGaMeasurementId(val) {
+      return val is string && val.size() <= 20 && (
+        val == '' ||
+        val.matches('^G-[A-Z0-9]{4,16}$')
+      );
+    }
+
+    function validGoogleVerification(val) {
+      return val is string && val.size() <= 120 && (
+        val == '' ||
+        val.matches('^[A-Za-z0-9_\\-]{8,120}$')
+      );
+    }
+
+    function validMapList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is map);
+    }
+
+    // 3. Entity Validation Blueprints (Verbatim synchronized with firebase-blueprint.json)
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'orgNameMn', 'orgNameEn', 'taglineMn', 'taglineEn',
+          'heroPrefixMn', 'heroPrefixEn', 'heroAccentPrimaryMn', 'heroAccentPrimaryEn',
+          'heroMiddleMn', 'heroMiddleEn', 'heroAccentSecondaryMn', 'heroAccentSecondaryEn',
+          'heroSubtitleMn', 'heroSubtitleEn', 'accentPrimary', 'accentSecondary',
+          'contactEmail', 'contactPhone', 'addressMn', 'addressEn',
+          'logoUrl', 'socialFacebook', 'socialInstagram', 'socialX',
+          'socialLinkedin', 'socialYoutube', 'socialWebsite',
+          'gaMeasurementId', 'firestoreAnalyticsEnabled', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orgNameMn', 'orgNameEn', 'taglineMn', 'taglineEn',
+          'heroPrefixMn', 'heroPrefixEn', 'heroAccentPrimaryMn', 'heroAccentPrimaryEn',
+          'heroMiddleMn', 'heroMiddleEn', 'heroAccentSecondaryMn', 'heroAccentSecondaryEn',
+          'heroSubtitleMn', 'heroSubtitleEn', 'accentPrimary', 'accentSecondary',
+          'contactEmail', 'contactPhone', 'addressMn', 'addressEn',
+          'logoUrl', 'socialFacebook', 'socialInstagram', 'socialX',
+          'socialLinkedin', 'socialYoutube', 'socialWebsite',
+          'gaMeasurementId', 'firestoreAnalyticsEnabled', 'updatedAt'
+        ])
+        && validStr(data.orgNameMn, 1, 120)
+        && validStr(data.orgNameEn, 1, 120)
+        && validStr(data.taglineMn, 1, 200)
+        && validStr(data.taglineEn, 1, 200)
+        && validStr(data.heroPrefixMn, 1, 100)
+        && validStr(data.heroPrefixEn, 1, 100)
+        && validStr(data.heroAccentPrimaryMn, 1, 80)
+        && validStr(data.heroAccentPrimaryEn, 1, 80)
+        && validStr(data.heroMiddleMn, 0, 100)
+        && validStr(data.heroMiddleEn, 0, 100)
+        && validStr(data.heroAccentSecondaryMn, 1, 80)
+        && validStr(data.heroAccentSecondaryEn, 1, 80)
+        && validStr(data.heroSubtitleMn, 1, 300)
+        && validStr(data.heroSubtitleEn, 1, 300)
+        && validHexColor(data.accentPrimary)
+        && validHexColor(data.accentSecondary)
+        && validStr(data.contactEmail, 3, 120)
+        && validStr(data.contactPhone, 3, 40)
+        && validStr(data.addressMn, 1, 240)
+        && validStr(data.addressEn, 1, 240)
+        && validLogoUrl(data.logoUrl)
+        && validHttpUrl(data.socialFacebook, 300)
+        && validHttpUrl(data.socialInstagram, 300)
+        && validHttpUrl(data.socialX, 300)
+        && validHttpUrl(data.socialLinkedin, 300)
+        && validHttpUrl(data.socialYoutube, 300)
+        && validHttpUrl(data.socialWebsite, 300)
+        && validGaMeasurementId(data.gaMeasurementId)
+        && data.firestoreAnalyticsEnabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStatItem(data) {
+      return data.keys().hasAll([
+          'value', 'labelMn', 'labelEn', 'descriptionMn', 'descriptionEn',
+          'periodMn', 'periodEn', 'variant', 'featuredInHero', 'order',
+          'published', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'value', 'labelMn', 'labelEn', 'descriptionMn', 'descriptionEn',
+          'periodMn', 'periodEn', 'variant', 'featuredInHero', 'order',
+          'published', 'createdAt', 'updatedAt'
+        ])
+        && validStr(data.value, 1, 24)
+        && validStr(data.labelMn, 1, 100)
+        && validStr(data.labelEn, 1, 100)
+        && validStr(data.descriptionMn, 1, 260)
+        && validStr(data.descriptionEn, 1, 260)
+        && validStr(data.periodMn, 1, 60)
+        && validStr(data.periodEn, 1, 60)
+        && data.variant in ['dark', 'lime', 'lavender']
+        && data.featuredInHero is bool
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'titleMn', 'titleEn', 'summaryMn', 'summaryEn', 'descriptionMn', 'descriptionEn',
+          'category', 'status', 'locationMn', 'locationEn',
+          'targetAmount', 'raisedAmount', 'beneficiaries', 'imageUrl',
+          'featured', 'published', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'titleMn', 'titleEn', 'summaryMn', 'summaryEn', 'descriptionMn', 'descriptionEn',
+          'category', 'status', 'locationMn', 'locationEn',
+          'targetAmount', 'raisedAmount', 'beneficiaries', 'imageUrl',
+          'featured', 'published', 'createdAt', 'updatedAt'
+        ])
+        && validStr(data.titleMn, 1, 140)
+        && validStr(data.titleEn, 1, 140)
+        && validStr(data.summaryMn, 1, 320)
+        && validStr(data.summaryEn, 1, 320)
+        && validStr(data.descriptionMn, 1, 4000)
+        && validStr(data.descriptionEn, 1, 4000)
+        && data.category in ['education', 'health', 'environment', 'community']
+        && data.status in ['active', 'completed', 'upcoming']
+        && validStr(data.locationMn, 1, 120)
+        && validStr(data.locationEn, 1, 120)
+        && data.targetAmount is number && data.targetAmount >= 0 && data.targetAmount <= 100000000000
+        && data.raisedAmount is number && data.raisedAmount >= 0 && data.raisedAmount <= 100000000000
+        && data.beneficiaries is number && data.beneficiaries >= 0 && data.beneficiaries <= 100000000
+        && validStr(data.imageUrl, 0, 500)
+        && data.featured is bool
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPartner(data) {
+      return data.keys().hasAll([
+          'nameMn', 'nameEn', 'type', 'descriptionMn', 'descriptionEn',
+          'website', 'logoMonogram', 'sinceYear', 'published', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'nameMn', 'nameEn', 'type', 'descriptionMn', 'descriptionEn',
+          'website', 'logoMonogram', 'sinceYear', 'published', 'createdAt', 'updatedAt'
+        ])
+        && validStr(data.nameMn, 1, 120)
+        && validStr(data.nameEn, 1, 120)
+        && data.type in ['international', 'government', 'private', 'cso']
+        && validStr(data.descriptionMn, 1, 300)
+        && validStr(data.descriptionEn, 1, 300)
+        && validStr(data.website, 0, 300)
+        && validStr(data.logoMonogram, 1, 8)
+        && data.sinceYear is number && data.sinceYear >= 1950 && data.sinceYear <= 2100
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNewsArticle(data) {
+      return data.keys().hasAll([
+          'titleMn', 'titleEn', 'excerptMn', 'excerptEn', 'contentMn', 'contentEn',
+          'category', 'author', 'readMinutes', 'publishedDate', 'imageUrl',
+          'published', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'titleMn', 'titleEn', 'excerptMn', 'excerptEn', 'contentMn', 'contentEn',
+          'category', 'author', 'readMinutes', 'publishedDate', 'imageUrl',
+          'published', 'createdAt', 'updatedAt'
+        ])
+        && validStr(data.titleMn, 1, 180)
+        && validStr(data.titleEn, 1, 180)
+        && validStr(data.excerptMn, 1, 360)
+        && validStr(data.excerptEn, 1, 360)
+        && validStr(data.contentMn, 1, 8000)
+        && validStr(data.contentEn, 1, 8000)
+        && data.category in ['news', 'story', 'event', 'press']
+        && validStr(data.author, 1, 100)
+        && data.readMinutes is number && data.readMinutes >= 1 && data.readMinutes <= 60
+        && validStr(data.publishedDate, 4, 30)
+        && validStr(data.imageUrl, 0, 500)
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReportDocument(data) {
+      return data.keys().hasAll([
+          'titleMn', 'titleEn', 'summaryMn', 'summaryEn', 'reportType',
+          'year', 'pages', 'fileSize', 'downloadUrl', 'highlightsMn', 'highlightsEn',
+          'published', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'titleMn', 'titleEn', 'summaryMn', 'summaryEn', 'reportType',
+          'year', 'pages', 'fileSize', 'downloadUrl', 'highlightsMn', 'highlightsEn',
+          'published', 'createdAt', 'updatedAt'
+        ])
+        && validStr(data.titleMn, 1, 180)
+        && validStr(data.titleEn, 1, 180)
+        && validStr(data.summaryMn, 1, 500)
+        && validStr(data.summaryEn, 1, 500)
+        && data.reportType in ['annual', 'research', 'policy', 'financial']
+        && data.year is number && data.year >= 2000 && data.year <= 2100
+        && data.pages is number && data.pages >= 1 && data.pages <= 1000
+        && validStr(data.fileSize, 1, 30)
+        && validStr(data.downloadUrl, 0, 500)
+        && validStr(data.highlightsMn, 0, 1000)
+        && validStr(data.highlightsEn, 0, 1000)
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFaqItem(data) {
+      return data.keys().hasAll([
+          'questionMn', 'questionEn', 'answerMn', 'answerEn',
+          'category', 'order', 'published', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'questionMn', 'questionEn', 'answerMn', 'answerEn',
+          'category', 'order', 'published', 'createdAt', 'updatedAt'
+        ])
+        && validStr(data.questionMn, 1, 240)
+        && validStr(data.questionEn, 1, 240)
+        && validStr(data.answerMn, 1, 2000)
+        && validStr(data.answerEn, 1, 2000)
+        && data.category in ['general', 'volunteering', 'projects', 'partnerships']
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVolunteer(data) {
+      return data.keys().hasAll([
+          'fullName', 'email', 'phone', 'interestArea', 'availability',
+          'skills', 'motivation', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName', 'email', 'phone', 'interestArea', 'availability',
+          'skills', 'motivation', 'status', 'createdAt', 'updatedAt'
+        ])
+        && validStr(data.fullName, 1, 120)
+        && validStr(data.email, 5, 120)
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && validStr(data.phone, 4, 30)
+        && data.interestArea in ['education', 'health', 'environment', 'community', 'operations']
+        && validStr(data.availability, 1, 100)
+        && validStr(data.skills, 1, 400)
+        && validStr(data.motivation, 1, 1000)
+        && data.status in ['pending', 'approved', 'contacted']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll([
+          'senderName', 'senderEmail', 'subject', 'body', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'senderName', 'senderEmail', 'subject', 'body', 'status', 'createdAt', 'updatedAt'
+        ])
+        && validStr(data.senderName, 1, 120)
+        && validStr(data.senderEmail, 5, 120)
+        && data.senderEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && validStr(data.subject, 1, 180)
+        && validStr(data.body, 1, 2000)
+        && data.status in ['unread', 'read', 'replied']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'language', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'language', 'status', 'createdAt', 'updatedAt'])
+        && validStr(data.email, 5, 120)
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.language in ['mn', 'en']
+        && data.status in ['active', 'unsubscribed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteDesign(data) {
+      return data.keys().hasAll([
+          'themePreset', 'bgCanvas', 'bgSubtle', 'surfaceDark', 'inkPrimary',
+          'fontPairing', 'borderRadius', 'sectionSpacing', 'heroLayout', 'heroPhotoStyle',
+          'showHeroBento', 'showHeroCommitmentCards', 'headerSticky', 'showFooterNewsletter',
+          'sectionOrder', 'hiddenSections', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'themePreset', 'bgCanvas', 'bgSubtle', 'surfaceDark', 'inkPrimary',
+          'fontPairing', 'borderRadius', 'sectionSpacing', 'heroLayout', 'heroPhotoStyle',
+          'showHeroBento', 'showHeroCommitmentCards', 'headerSticky', 'showFooterNewsletter',
+          'sectionOrder', 'hiddenSections', 'updatedAt'
+        ])
+        && data.themePreset in ['classic', 'editorial', 'forest', 'slate', 'ocean', 'terracotta', 'plum', 'nordic', 'charcoal_amber', 'sage', 'custom']
+        && validHexColor(data.bgCanvas)
+        && validHexColor(data.bgSubtle)
+        && validHexColor(data.surfaceDark)
+        && validHexColor(data.inkPrimary)
+        && data.fontPairing in ['modern', 'editorial', 'geometric', 'institutional', 'serif_grace', 'campaign_bold', 'humanist', 'slab_research']
+        && data.borderRadius in ['rounded', 'balanced', 'sharp']
+        && data.sectionSpacing in ['compact', 'comfortable', 'spacious']
+        && data.heroLayout in ['bento', 'split', 'minimal', 'editorial_banner', 'campaign_focus', 'compact_directory']
+        && data.heroPhotoStyle in ['duotone', 'natural']
+        && data.showHeroBento is bool
+        && data.showHeroCommitmentCards is bool
+        && data.headerSticky is bool
+        && data.showFooterNewsletter is bool
+        && data.sectionOrder is list
+        && data.sectionOrder.size() >= 1
+        && data.sectionOrder.size() <= 20
+        && data.sectionOrder[0] is string
+        && data.hiddenSections is list
+        && data.hiddenSections.size() <= 20
+        && (data.hiddenSections.size() == 0 || data.hiddenSections[0] is string)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSeo(data) {
+      return data.keys().hasAll([
+          'siteTitleMn', 'siteTitleEn', 'metaDescriptionMn', 'metaDescriptionEn',
+          'ogSiteName', 'ogImageUrl', 'ogImageAltMn', 'ogImageAltEn',
+          'twitterCard', 'twitterHandle', 'keywords', 'canonicalUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'siteTitleMn', 'siteTitleEn', 'metaDescriptionMn', 'metaDescriptionEn',
+          'ogSiteName', 'ogImageUrl', 'ogImageAltMn', 'ogImageAltEn',
+          'twitterCard', 'twitterHandle', 'keywords', 'canonicalUrl',
+          'googleSiteVerification', 'updatedAt'
+        ])
+        && validStr(data.siteTitleMn, 1, 120)
+        && validStr(data.siteTitleEn, 1, 120)
+        && validStr(data.metaDescriptionMn, 1, 320)
+        && validStr(data.metaDescriptionEn, 1, 320)
+        && validStr(data.ogSiteName, 1, 80)
+        && validOgImageUrl(data.ogImageUrl)
+        && validStr(data.ogImageAltMn, 0, 160)
+        && validStr(data.ogImageAltEn, 0, 160)
+        && data.twitterCard in ['summary_large_image', 'summary']
+        && validTwitterHandle(data.twitterHandle)
+        && validStr(data.keywords, 0, 300)
+        && validHttpUrl(data.canonicalUrl, 300)
+        && (!('googleSiteVerification' in data) || validGoogleVerification(data.googleSiteVerification))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomSection(data) {
+      return data.keys().hasAll([
+          'blockType', 'surface', 'titleMn', 'titleEn', 'subtitleMn', 'subtitleEn',
+          'bodyMn', 'bodyEn', 'ctaLabelMn', 'ctaLabelEn', 'ctaHref', 'imageUrl',
+          'item1TitleMn', 'item1TitleEn', 'item1DescMn', 'item1DescEn',
+          'item2TitleMn', 'item2TitleEn', 'item2DescMn', 'item2DescEn',
+          'item3TitleMn', 'item3TitleEn', 'item3DescMn', 'item3DescEn',
+          'published', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'blockType', 'surface', 'titleMn', 'titleEn', 'subtitleMn', 'subtitleEn',
+          'bodyMn', 'bodyEn', 'ctaLabelMn', 'ctaLabelEn', 'ctaHref', 'imageUrl',
+          'item1TitleMn', 'item1TitleEn', 'item1DescMn', 'item1DescEn',
+          'item2TitleMn', 'item2TitleEn', 'item2DescMn', 'item2DescEn',
+          'item3TitleMn', 'item3TitleEn', 'item3DescMn', 'item3DescEn',
+          'published', 'createdAt', 'updatedAt'
+        ])
+        && data.blockType in ['banner', 'split_feature', 'quote', 'highlights', 'faq']
+        && data.surface in ['canvas', 'subtle', 'dark', 'accent_primary', 'accent_secondary']
+        && validStr(data.titleMn, 1, 160)
+        && validStr(data.titleEn, 1, 160)
+        && validStr(data.subtitleMn, 0, 320)
+        && validStr(data.subtitleEn, 0, 320)
+        && validStr(data.bodyMn, 0, 2000)
+        && validStr(data.bodyEn, 0, 2000)
+        && validStr(data.ctaLabelMn, 0, 60)
+        && validStr(data.ctaLabelEn, 0, 60)
+        && validStr(data.ctaHref, 0, 300)
+        && validStr(data.imageUrl, 0, 500)
+        && validStr(data.item1TitleMn, 0, 120)
+        && validStr(data.item1TitleEn, 0, 120)
+        && validStr(data.item1DescMn, 0, 360)
+        && validStr(data.item1DescEn, 0, 360)
+        && validStr(data.item2TitleMn, 0, 120)
+        && validStr(data.item2TitleEn, 0, 120)
+        && validStr(data.item2DescMn, 0, 360)
+        && validStr(data.item2DescEn, 0, 360)
+        && validStr(data.item3TitleMn, 0, 120)
+        && validStr(data.item3TitleEn, 0, 120)
+        && validStr(data.item3DescMn, 0, 360)
+        && validStr(data.item3DescEn, 0, 360)
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt'])
+        && validStr(data.email, 3, 120)
+        && validStr(data.displayName, 1, 120)
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll([
+          'eventName', 'category', 'label', 'language', 'themeMode',
+          'viewport', 'path', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'eventName', 'category', 'label', 'language', 'themeMode',
+          'viewport', 'path', 'createdAt'
+        ])
+        && data.eventName in [
+          'header_logo_click',
+          'header_nav_click',
+          'header_join_cta',
+          'header_theme_toggle',
+          'header_lang_switch',
+          'header_mobile_menu_toggle',
+          'engage_tab_switch',
+          'engage_volunteer_submit',
+          'engage_volunteer_reset',
+          'engage_contact_submit',
+          'engage_contact_reset',
+          'footer_nav_click',
+          'footer_newsletter_submit'
+        ]
+        && data.category in ['public_header', 'engagement_hub', 'footer']
+        && validStr(data.label, 1, 80)
+        && data.language in ['mn', 'en']
+        && data.themeMode in ['light', 'dark']
+        && data.viewport in ['mobile', 'desktop']
+        && validStr(data.path, 1, 120)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteAbout(data) {
+      return data.keys().hasAll([
+          'titleMn', 'titleEn', 'subtitleMn', 'subtitleEn',
+          'storyMn', 'storyEn', 'missionMn', 'missionEn',
+          'visionMn', 'visionEn', 'valuesMn', 'valuesEn',
+          'foundedYear', 'teamSizeLabelMn', 'teamSizeLabelEn',
+          'imageUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'titleMn', 'titleEn', 'subtitleMn', 'subtitleEn',
+          'storyMn', 'storyEn', 'missionMn', 'missionEn',
+          'visionMn', 'visionEn', 'valuesMn', 'valuesEn',
+          'foundedYear', 'teamSizeLabelMn', 'teamSizeLabelEn',
+          'imageUrl', 'updatedAt'
+        ])
+        && validStr(data.titleMn, 1, 160)
+        && validStr(data.titleEn, 1, 160)
+        && validStr(data.subtitleMn, 1, 320)
+        && validStr(data.subtitleEn, 1, 320)
+        && validStr(data.storyMn, 1, 4000)
+        && validStr(data.storyEn, 1, 4000)
+        && validStr(data.missionMn, 1, 1000)
+        && validStr(data.missionEn, 1, 1000)
+        && validStr(data.visionMn, 1, 1000)
+        && validStr(data.visionEn, 1, 1000)
+        && validStr(data.valuesMn, 0, 1200)
+        && validStr(data.valuesEn, 0, 1200)
+        && data.foundedYear is number && data.foundedYear >= 1900 && data.foundedYear <= 2100
+        && validStr(data.teamSizeLabelMn, 1, 120)
+        && validStr(data.teamSizeLabelEn, 1, 120)
+        && validStr(data.imageUrl, 0, 500)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicSnapshot(data) {
+      return data.keys().hasAll([
+          'settings', 'design', 'seo', 'customSections', 'stats',
+          'projects', 'partners', 'news', 'reports', 'faqs', 'version', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'settings', 'design', 'seo', 'about', 'customSections', 'stats',
+          'projects', 'partners', 'news', 'reports', 'faqs', 'version', 'updatedAt'
+        ])
+        && data.settings is map
+        && data.design is map
+        && data.seo is map
+        && (!('about' in data) || data.about is map)
+        && validMapList(data.customSections, 30)
+        && validMapList(data.stats, 60)
+        && validMapList(data.projects, 60)
+        && validMapList(data.partners, 60)
+        && validMapList(data.news, 60)
+        && validMapList(data.reports, 60)
+        && validMapList(data.faqs, 60)
+        && data.version is number && data.version >= 1 && data.version <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSetupLock(data) {
+      return data.keys().hasAll(['ownerUid', 'ownerEmail', 'claimedAt'])
+        && data.keys().hasOnly(['ownerUid', 'ownerEmail', 'claimedAt'])
+        && validStr(data.ownerUid, 1, 128)
+        && validStr(data.ownerEmail, 3, 120)
+        && data.claimedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'main'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(settingId) && settingId == 'main'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'orgNameMn', 'orgNameEn', 'taglineMn', 'taglineEn',
+          'heroPrefixMn', 'heroPrefixEn', 'heroAccentPrimaryMn', 'heroAccentPrimaryEn',
+          'heroMiddleMn', 'heroMiddleEn', 'heroAccentSecondaryMn', 'heroAccentSecondaryEn',
+          'heroSubtitleMn', 'heroSubtitleEn', 'accentPrimary', 'accentSecondary',
+          'contactEmail', 'contactPhone', 'addressMn', 'addressEn',
+          'logoUrl', 'socialFacebook', 'socialInstagram', 'socialX',
+          'socialLinkedin', 'socialYoutube', 'socialWebsite',
+          'gaMeasurementId', 'firestoreAnalyticsEnabled', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    match /site_design/{designId} {
+      allow get: if isValidId(designId) && designId == 'main';
+      allow list: if false;
+      allow create: if isValidId(designId) && designId == 'main'
+        && isValidSiteDesign(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(designId) && designId == 'main'
+        && isValidSiteDesign(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'themePreset', 'bgCanvas', 'bgSubtle', 'surfaceDark', 'inkPrimary',
+          'fontPairing', 'borderRadius', 'sectionSpacing', 'heroLayout', 'heroPhotoStyle',
+          'showHeroBento', 'showHeroCommitmentCards', 'headerSticky', 'showFooterNewsletter',
+          'sectionOrder', 'hiddenSections', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    match /site_seo/{seoId} {
+      allow get: if isValidId(seoId) && seoId == 'main';
+      allow list: if false;
+      allow create: if isValidId(seoId) && seoId == 'main'
+        && isValidSiteSeo(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(seoId) && seoId == 'main'
+        && isValidSiteSeo(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteTitleMn', 'siteTitleEn', 'metaDescriptionMn', 'metaDescriptionEn',
+          'ogSiteName', 'ogImageUrl', 'ogImageAltMn', 'ogImageAltEn',
+          'twitterCard', 'twitterHandle', 'keywords', 'canonicalUrl',
+          'googleSiteVerification', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    match /site_about/{aboutId} {
+      allow get: if isValidId(aboutId) && aboutId == 'main';
+      allow list: if false;
+      allow create: if isValidId(aboutId) && aboutId == 'main'
+        && isValidSiteAbout(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(aboutId) && aboutId == 'main'
+        && isValidSiteAbout(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleMn', 'titleEn', 'subtitleMn', 'subtitleEn',
+          'storyMn', 'storyEn', 'missionMn', 'missionEn',
+          'visionMn', 'visionEn', 'valuesMn', 'valuesEn',
+          'foundedYear', 'teamSizeLabelMn', 'teamSizeLabelEn',
+          'imageUrl', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    match /custom_sections/{sectionId} {
+      allow get: if isValidId(sectionId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(sectionId)
+        && isValidCustomSection(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(sectionId)
+        && isValidCustomSection(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'blockType', 'surface', 'titleMn', 'titleEn', 'subtitleMn', 'subtitleEn',
+          'bodyMn', 'bodyEn', 'ctaLabelMn', 'ctaLabelEn', 'ctaHref', 'imageUrl',
+          'item1TitleMn', 'item1TitleEn', 'item1DescMn', 'item1DescEn',
+          'item2TitleMn', 'item2TitleEn', 'item2DescMn', 'item2DescEn',
+          'item3TitleMn', 'item3TitleEn', 'item3DescMn', 'item3DescEn',
+          'published', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(sectionId) && isAdmin();
+    }
+
+    match /stats/{statId} {
+      allow get: if isValidId(statId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(statId)
+        && isValidStatItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(statId)
+        && isValidStatItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'value', 'labelMn', 'labelEn', 'descriptionMn', 'descriptionEn',
+          'periodMn', 'periodEn', 'variant', 'featuredInHero', 'order',
+          'published', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(statId) && isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleMn', 'titleEn', 'summaryMn', 'summaryEn', 'descriptionMn', 'descriptionEn',
+          'category', 'status', 'locationMn', 'locationEn',
+          'targetAmount', 'raisedAmount', 'beneficiaries', 'imageUrl',
+          'featured', 'published', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    match /partners/{partnerId} {
+      allow get: if isValidId(partnerId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(partnerId)
+        && isValidPartner(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(partnerId)
+        && isValidPartner(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nameMn', 'nameEn', 'type', 'descriptionMn', 'descriptionEn',
+          'website', 'logoMonogram', 'sinceYear', 'published', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(partnerId) && isAdmin();
+    }
+
+    match /news/{newsId} {
+      allow get: if isValidId(newsId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(newsId)
+        && isValidNewsArticle(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(newsId)
+        && isValidNewsArticle(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleMn', 'titleEn', 'excerptMn', 'excerptEn', 'contentMn', 'contentEn',
+          'category', 'author', 'readMinutes', 'publishedDate', 'imageUrl',
+          'published', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(newsId) && isAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(reportId)
+        && isValidReportDocument(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(reportId)
+        && isValidReportDocument(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleMn', 'titleEn', 'summaryMn', 'summaryEn', 'reportType',
+          'year', 'pages', 'fileSize', 'downloadUrl', 'highlightsMn', 'highlightsEn',
+          'published', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    match /faqs/{faqId} {
+      allow get: if isValidId(faqId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(faqId)
+        && isValidFaqItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(faqId)
+        && isValidFaqItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'questionMn', 'questionEn', 'answerMn', 'answerEn',
+          'category', 'order', 'published', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(faqId) && isAdmin();
+    }
+
+    // PII-Isolated Submissions: Public create-only with strict schema & initial status; Admin-only read/manage
+    match /volunteers/{volunteerId} {
+      allow get: if isValidId(volunteerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(volunteerId)
+        && isValidVolunteer(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(volunteerId)
+        && isValidVolunteer(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(volunteerId) && isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidMessage(incoming())
+        && incoming().status == 'unread'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(messageId)
+        && isValidMessage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /subscribers/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId)
+        && isValidSubscriber(incoming())
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(subscriberId)
+        && isValidSubscriber(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin()
+          || (
+            isVerifiedUser()
+            && adminId == request.auth.uid
+            && incoming().email == request.auth.token.email
+            && incoming().role == 'admin'
+            && !exists(/databases/$(database)/documents/setup_lock/owner)
+            && !exists(/databases/$(database)/documents/site_settings/main)
+            && existsAfter(/databases/$(database)/documents/setup_lock/owner)
+            && getAfter(/databases/$(database)/documents/setup_lock/owner).data.ownerUid == request.auth.uid
+          )
+        );
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /admin_emails/{emailKey} {
+      allow get: if isValidEmailKey(emailKey) && (
+        isAdmin() || (
+          isVerifiedUser()
+          && request.auth.token.email is string
+          && request.auth.token.email.lower() == emailKey
+        )
+      );
+      allow list: if isAdmin();
+      allow create: if isValidEmailKey(emailKey)
+        && isValidAdminUser(incoming())
+        && incoming().email == emailKey
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidEmailKey(emailKey) && isAdmin();
+    }
+
+    // Privacy-safe Engagement Analytics Events: public create-only with strict schema; admin-only reads & cleanup
+    match /analytics_events/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(eventId)
+        && isValidAnalyticsEvent(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // Spark-Plan Single-Document Public Snapshot (1 Firestore read for entire public site; zero PII)
+    match /public_snapshot/{snapshotId} {
+      allow get: if isValidId(snapshotId) && snapshotId == 'main';
+      allow list: if false;
+      allow create: if isValidId(snapshotId) && snapshotId == 'main'
+        && isValidPublicSnapshot(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(snapshotId) && snapshotId == 'main'
+        && isValidPublicSnapshot(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'settings', 'design', 'seo', 'about', 'customSections', 'stats',
+          'projects', 'partners', 'news', 'reports', 'faqs', 'version', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Immutable First-Owner Bootstrap Lock for freshly copied CSO template databases
+    match /setup_lock/{lockId} {
+      allow get: if isValidId(lockId) && lockId == 'owner' && isVerifiedUser();
+      allow list: if false;
+      allow create: if isValidId(lockId) && lockId == 'owner'
+        && isVerifiedUser()
+        && !exists(/databases/$(database)/documents/setup_lock/owner)
+        && !exists(/databases/$(database)/documents/site_settings/main)
+        && isValidSetupLock(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().ownerEmail == request.auth.token.email
+        && incoming().claimedAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
