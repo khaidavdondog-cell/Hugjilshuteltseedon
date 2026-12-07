@@ -30,6 +30,8 @@
 17. **Invalid GA4 Measurement ID / Type Injection**: Admin or attacker writes a malformed `gaMeasurementId` (e.g., `<script>...` or >20 chars) or non-boolean `firestoreAnalyticsEnabled` to `/site_settings/main` -> blocked by `validGaMeasurementId()` and `firestoreAnalyticsEnabled is bool`.
 18. **Unauthorized PublicSnapshot Overwrite or Shadow Doc**: Non-admin tries to overwrite `/public_snapshot/main`, create `/public_snapshot/other`, list `/public_snapshot`, or exceed bounded array sizes -> blocked by `snapshotId == 'main'`, `allow list: if false`, `isAdmin()`, and `isValidPublicSnapshot(incoming())`.
 19. **First-Owner Admin Hijack on Active Database**: Non-admin verified user tries to create `/setup_lock/owner` and `/admins/<uid>` when `/site_settings/main` or `/setup_lock/owner` already exists, or tries to update/delete `/setup_lock/owner` -> blocked by `!exists(.../setup_lock/owner) && !exists(.../site_settings/main)` and `allow update, delete: if false`.
+20. **Dynamic QR Open-Redirect / Slug Mutation**: Non-admin creates/updates `/qr_codes/{qrId}` or injects `javascript:` / `//evil.com` into `targetUrl`, or admin attempts to mutate `slug` on update, or visitor attempts `list(/qr_codes)` -> blocked by `isAdmin()`, `validQrTargetUrl()`, `incoming().slug == existing().slug`, and `allow list: if isAdmin()`.
+21. **Orphan / Forged QR Scan Telemetry**: Visitor logs a scan in `/qr_scans/{scanId}` for a non-existent or paused `qrId`, attempts to read/list `/qr_scans`, or backdates `createdAt` -> blocked by `exists()` + `get(...).data.active == true`, `isAdmin()` reads, and `incoming().createdAt == request.time`.
 
 
 

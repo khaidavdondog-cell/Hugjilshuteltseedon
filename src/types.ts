@@ -353,6 +353,34 @@ export interface SiteAbout {
   updatedAt?: unknown;
 }
 
+export type QrCategory = 'campaign' | 'event' | 'project' | 'report' | 'volunteer' | 'general';
+export type QrErrorLevel = 'M' | 'Q' | 'H';
+
+export interface DynamicQrCode {
+  id: string;
+  slug: string;
+  titleMn: string;
+  titleEn: string;
+  targetUrl: string;
+  category: QrCategory;
+  note: string;
+  fgColor: string;
+  bgColor: string;
+  includeLogo: boolean;
+  errorLevel: QrErrorLevel;
+  active: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface QrScanEvent {
+  id: string;
+  qrId: string;
+  viewport: AnalyticsViewport;
+  language: Language;
+  createdAt?: unknown;
+}
+
 export interface PublicSnapshot {
   settings: Partial<SiteSettings>;
   design: Partial<SiteDesign>;
@@ -377,6 +405,36 @@ export const SAFE_LOGO_PATH_REGEX = /^(https?:\/\/|\/)[^\s]+$/i;
 export const SAFE_TWITTER_HANDLE_REGEX = /^@?[a-zA-Z0-9_]{1,50}$/;
 export const SAFE_GA_ID_REGEX = /^G-[A-Z0-9]{4,16}$/;
 export const SAFE_GOOGLE_VERIFICATION_REGEX = /^[A-Za-z0-9_-]{8,120}$/;
+export const SAFE_QR_SLUG_REGEX = /^[a-z0-9][a-z0-9_-]{0,62}[a-z0-9]$/;
+export const SAFE_QR_TARGET_URL_REGEX =
+  /^(\/|\/[a-zA-Z0-9_\-?#][a-zA-Z0-9_\-/?=&#.%]*|#[a-zA-Z0-9_\-]+|https?:\/\/[^\s]+)$/;
+
+export function sanitizeQrSlug(val: string): string {
+  const cleaned = val
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^[_-]+|[_-]+$/g, '')
+    .slice(0, 64);
+  if (!cleaned) return '';
+  const finalSlug = cleaned.length === 1 ? `${cleaned}1` : cleaned;
+  return SAFE_QR_SLUG_REGEX.test(finalSlug) ? finalSlug : '';
+}
+
+export function sanitizeQrTargetUrl(val: string): string {
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.length > 1000) return '';
+  if (trimmed.startsWith('#') || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
+    return SAFE_QR_TARGET_URL_REGEX.test(trimmed) ? trimmed : '';
+  }
+  const withScheme = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : /^[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z]{2,}/.test(trimmed)
+      ? `https://${trimmed}`
+      : '';
+  if (!withScheme || withScheme.length > 1000) return '';
+  return SAFE_QR_TARGET_URL_REGEX.test(withScheme) ? withScheme : '';
+}
 
 export function sanitizeSocialUrl(val: string, maxLen = 300): string {
   const trimmed = val.trim();

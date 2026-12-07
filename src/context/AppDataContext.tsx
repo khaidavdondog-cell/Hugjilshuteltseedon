@@ -60,6 +60,8 @@ import {
   sanitizeGoogleSiteVerification,
   sanitizeLogoUrl,
   sanitizeOgImageUrl,
+  sanitizeQrSlug,
+  sanitizeQrTargetUrl,
   sanitizeSocialUrl,
   sanitizeTwitterHandle,
   type AdminUser,
@@ -68,6 +70,7 @@ import {
   type AnalyticsEventName,
   type ContactMessage,
   type CustomSection,
+  type DynamicQrCode,
   type FaqItem,
   type Language,
   type MessageStatus,
@@ -76,6 +79,7 @@ import {
   type Partner,
   type Project,
   type PublicSnapshot,
+  type QrScanEvent,
   type ReportDocument,
   type SiteAbout,
   type SiteDesign,
@@ -239,6 +243,18 @@ interface AppDataContextValue {
   ) => void;
   deleteAnalyticsEvent: (id: string) => Promise<void>;
   clearAnalyticsEvents: () => Promise<void>;
+
+  // Dynamic QR Codes
+  qrCodes: DynamicQrCode[];
+  qrScans: QrScanEvent[];
+  saveQrCode: (
+    item: Omit<DynamicQrCode, 'id' | 'createdAt' | 'updatedAt'>,
+    existingId?: string
+  ) => Promise<boolean>;
+  deleteQrCode: (id: string) => Promise<void>;
+  clearQrScansForCode: (qrId: string) => Promise<void>;
+  resolveDynamicQrCode: (slug: string) => Promise<DynamicQrCode | null>;
+  recordQrScan: (qrId: string) => Promise<void>;
 }
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
@@ -457,6 +473,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [analyticsEvents, setAnalyticsEvents] = useState<AnalyticsEvent[]>([]);
+  const [qrCodes, setQrCodes] = useState<DynamicQrCode[]>([]);
+  const [qrScans, setQrScans] = useState<QrScanEvent[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [adminEmailInvites, setAdminEmailInvites] = useState<AdminUser[]>([]);
 
@@ -1118,6 +1136,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setMessages([]);
       setSubscribers([]);
       setAnalyticsEvents([]);
+      setQrCodes([]);
+      setQrScans([]);
       setSnapshotLastPublishedAt(null);
       setSnapshotSizeKb(null);
       return;
@@ -1271,6 +1291,38 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     );
 
+    const unsubQrCodes = onSnapshot(
+      query(collection(db, 'qr_codes'), limit(100)),
+      (snap) => {
+        const items = snap.docs
+          .map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<DynamicQrCode, 'id'>),
+          }))
+          .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
+        setQrCodes(items);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'qr_codes');
+      }
+    );
+
+    const unsubQrScans = onSnapshot(
+      query(collection(db, 'qr_scans'), limit(500)),
+      (snap) => {
+        const items = snap.docs
+          .map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<QrScanEvent, 'id'>),
+          }))
+          .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+        setQrScans(items);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'qr_scans');
+      }
+    );
+
     return () => {
       unsubVolunteers();
       unsubMessages();
@@ -1278,6 +1330,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       unsubAnalytics();
       unsubAdmins();
       unsubAdminEmails();
+      unsubQrCodes();
+      unsubQrScans();
     };
   }, [authReady, isAdmin]);
 
@@ -2754,6 +2808,186 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, [analyticsEvents, lang, pushToast]);
 
+  const saveQrCode = useCallback(
+    async (
+      item: Omit<DynamicQrCode, 'id' | 'createdAt' | 'updatedAt'>,
+      existingId?: string
+    ): Promise<boolean> => {
+      if (!isAdmin) return false;
+      const slug = existingId ? existingId : sanitizeQrSlug(item.slug);
+      if (!slug) {
+        pushToast(
+          lang === 'mn'
+            ? 'Богино код (slug) хамгийн багадаа 2 тэмдэгттэй, зөвхөн латин үсэг, тоо, "-" агуулсан байна.'
+            : 'Slug must be 2–64 characters using lowercase letters, numbers, hyphens, or underscores.',
+          'error'
+        );
+        return false;
+      }
+      const targetUrl = sanitizeQrTargetUrl(item.targetUrl);
+      if (!targetUrl) {
+        pushToast(
+          lang === 'mn'
+            ? 'Зөв зорилтот холбоос оруулна уу (ж.нь: https://... эсвэл /#projects).'
+            : 'Please enter a valid target URL (e.g. https://... or /#projects).',
+          'error'
+        );
+        return false;
+      }
+
+      const validCategories = ['campaign', 'event', 'project', 'report', 'volunteer', 'general'] as const;
+      const category = validCategories.includes(item.category) ? item.category : 'general';
+      const validErrorLevels = ['M', 'Q', 'H'] as const;
+      const includeLogo = Boolean(item.includeLogo);
+      const errorLevel = includeLogo
+        ? 'H'
+        : validErrorLevels.includes(item.errorLevel)
+          ? item.errorLevel
+          : 'M';
+      const fgColor = HEX_COLOR_REGEX.test(item.fgColor) ? item.fgColor : '#1F2024';
+      const bgColor = HEX_COLOR_REGEX.test(item.bgColor) ? item.bgColor : '#FFFFFF';
+
+      const basePayload = {
+        titleMn: clampString(item.titleMn, 140) || slug,
+        titleEn: clampString(item.titleEn, 140) || slug,
+        targetUrl,
+        category,
+        note: clampString(item.note, 300),
+        fgColor,
+        bgColor,
+        includeLogo,
+        errorLevel,
+        active: Boolean(item.active),
+        updatedAt: serverTimestamp(),
+      };
+
+      try {
+        if (existingId) {
+          await updateDoc(doc(db, 'qr_codes', existingId), basePayload);
+          pushToast(
+            lang === 'mn'
+              ? 'Динамик QR кодын мэдээлэл шинэчлэгдлээ.'
+              : 'Dynamic QR code updated.',
+            'success'
+          );
+        } else {
+          const existingSnap = await getDoc(doc(db, 'qr_codes', slug));
+          if (existingSnap.exists()) {
+            pushToast(
+              lang === 'mn'
+                ? `"${slug}" нэртэй QR код аль хэдийн байна. Өөр богино код сонгоно уу.`
+                : `A QR code with slug "${slug}" already exists. Choose a different slug.`,
+              'error'
+            );
+            return false;
+          }
+          await setDoc(doc(db, 'qr_codes', slug), {
+            ...basePayload,
+            slug,
+            createdAt: serverTimestamp(),
+          });
+          pushToast(
+            lang === 'mn' ? 'Шинэ динамик QR код үүслээ.' : 'Dynamic QR code created.',
+            'success'
+          );
+        }
+        return true;
+      } catch (error) {
+        handleFirestoreError(
+          error,
+          existingId ? OperationType.UPDATE : OperationType.CREATE,
+          `qr_codes/${slug}`
+        );
+        return false;
+      }
+    },
+    [isAdmin, lang, pushToast]
+  );
+
+  const deleteQrCode = useCallback(
+    async (id: string) => {
+      if (!isAdmin) return;
+      try {
+        await deleteDoc(doc(db, 'qr_codes', id));
+        const relatedScans = qrScans.filter((s) => s.qrId === id);
+        for (let i = 0; i < relatedScans.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const scan of relatedScans.slice(i, i + 400)) {
+            batch.delete(doc(db, 'qr_scans', scan.id));
+          }
+          await batch.commit();
+        }
+        pushToast(lang === 'mn' ? 'QR код устгагдлаа.' : 'Dynamic QR code deleted.', 'info');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `qr_codes/${id}`);
+      }
+    },
+    [isAdmin, lang, pushToast, qrScans]
+  );
+
+  const clearQrScansForCode = useCallback(
+    async (qrId: string) => {
+      if (!isAdmin) return;
+      const relatedScans = qrScans.filter((s) => s.qrId === qrId);
+      if (relatedScans.length === 0) return;
+      try {
+        for (let i = 0; i < relatedScans.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const scan of relatedScans.slice(i, i + 400)) {
+            batch.delete(doc(db, 'qr_scans', scan.id));
+          }
+          await batch.commit();
+        }
+        pushToast(
+          lang === 'mn' ? 'Скан тоолуур тэглэгдлээ.' : 'Scan history cleared for this QR code.',
+          'info'
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, 'qr_scans');
+      }
+    },
+    [isAdmin, lang, pushToast, qrScans]
+  );
+
+  const resolveDynamicQrCode = useCallback(async (rawSlug: string): Promise<DynamicQrCode | null> => {
+    const slug = sanitizeQrSlug(rawSlug);
+    if (!slug || IS_REMIX_UNPROVISIONED) return null;
+    try {
+      const snap = await getDoc(doc(db, 'qr_codes', slug));
+      if (!snap.exists()) return null;
+      return {
+        id: snap.id,
+        ...(snap.data() as Omit<DynamicQrCode, 'id'>),
+      };
+    } catch (error) {
+      console.warn('QR lookup failed:', error);
+      return null;
+    }
+  }, []);
+
+  const recordQrScan = useCallback(
+    async (qrId: string) => {
+      const slug = sanitizeQrSlug(qrId);
+      if (!slug || IS_REMIX_UNPROVISIONED) return;
+      const id = generateSafeDocId('qrs');
+      const viewport =
+        typeof window !== 'undefined' && window.innerWidth < 768
+          ? ('mobile' as const)
+          : ('desktop' as const);
+      try {
+        await setDoc(doc(db, 'qr_scans', id), {
+          qrId: slug,
+          viewport,
+          language: lang,
+          createdAt: serverTimestamp(),
+        });
+      } catch (error) {
+        console.warn('qr_scans write skipped:', error);
+      }
+    },
+    [lang]
+  );
+
   // Template Export & Import (structure, custom sections, styles + optional brand copy/SEO/content)
   const exportTemplateConfigJson = useCallback(
     (options: CivicPulseTemplateExportOptions): string => {
@@ -3463,6 +3697,13 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     trackAnalyticsEvent,
     deleteAnalyticsEvent,
     clearAnalyticsEvents,
+    qrCodes,
+    qrScans,
+    saveQrCode,
+    deleteQrCode,
+    clearQrScansForCode,
+    resolveDynamicQrCode,
+    recordQrScan,
   };
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;

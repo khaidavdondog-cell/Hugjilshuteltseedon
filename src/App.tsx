@@ -8,6 +8,7 @@ import { PublicAboutSection } from './components/PublicAboutSection';
 import { PublicFaqSection } from './components/PublicFaqSection';
 import { PublicHeader } from './components/PublicHeader';
 import { PublicSections } from './components/PublicSections';
+import { QrRedirectView } from './components/QrRedirectView';
 
 const AdminDashboard = lazy(() =>
   import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
@@ -48,6 +49,16 @@ function isAdminLocation(): boolean {
   return path === '/admin' || path.startsWith('/admin/') || hash === '#admin';
 }
 
+function getQrSlugFromLocation(): string | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('qr');
+    return raw && raw.trim() ? raw.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 function ToastShelf() {
   const { toasts, dismissToast } = useAppData();
   if (toasts.length === 0) return null;
@@ -85,6 +96,9 @@ function CivicPlatformShell() {
   const [view, setView] = useState<'public' | 'admin'>(() =>
     isAdminLocation() ? 'admin' : 'public'
   );
+  const [qrSlug, setQrSlug] = useState<string | null>(() =>
+    isAdminLocation() ? null : getQrSlugFromLocation()
+  );
   const [dismissedSetupBar, setDismissedSetupBar] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const [selectedProjectCategory, setSelectedProjectCategory] = useState<ProjectCategory | 'all'>(
@@ -94,7 +108,9 @@ function CivicPlatformShell() {
 
   useEffect(() => {
     const syncRoute = () => {
-      setView(isAdminLocation() ? 'admin' : 'public');
+      const admin = isAdminLocation();
+      setView(admin ? 'admin' : 'public');
+      setQrSlug(admin ? null : getQrSlugFromLocation());
     };
     window.addEventListener('popstate', syncRoute);
     window.addEventListener('hashchange', syncRoute);
@@ -121,6 +137,20 @@ function CivicPlatformShell() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [view]);
+
+  useEffect(() => {
+    if (view !== 'public' || qrSlug || loadingData) return;
+    const hash = window.location.hash;
+    if (!hash || hash === '#admin') return;
+    const targetId = hash.slice(1);
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [view, qrSlug, loadingData]);
 
   const scrollToEngage = (tab: EngageTab) => {
     setEngageTab(tab);
@@ -191,6 +221,43 @@ function CivicPlatformShell() {
         >
           <AdminDashboard onBackToSite={backToPublic} />
         </Suspense>
+        <ToastShelf />
+      </>
+    );
+  }
+
+  if (qrSlug) {
+    const handleInternalQrNavigate = (targetPath: string) => {
+      const normalized = targetPath.startsWith('#') ? `/${targetPath}` : targetPath;
+      window.history.replaceState(null, '', normalized);
+      setQrSlug(null);
+      const hashIdx = normalized.indexOf('#');
+      if (hashIdx >= 0) {
+        const targetId = normalized.slice(hashIdx + 1);
+        window.setTimeout(() => {
+          const el = document.getElementById(targetId);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 120);
+      } else {
+        window.scrollTo({ top: 0 });
+      }
+    };
+
+    const handleBackHome = () => {
+      window.history.replaceState(null, '', '/');
+      setQrSlug(null);
+      window.scrollTo({ top: 0 });
+    };
+
+    return (
+      <>
+        <QrRedirectView
+          slug={qrSlug}
+          onInternalNavigate={handleInternalQrNavigate}
+          onBackHome={handleBackHome}
+        />
         <ToastShelf />
       </>
     );

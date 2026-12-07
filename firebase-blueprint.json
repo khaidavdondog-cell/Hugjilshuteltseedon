@@ -629,6 +629,53 @@
         "claimedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerUid", "ownerEmail", "claimedAt"]
+    },
+    "DynamicQrCode": {
+      "title": "DynamicQrCode",
+      "description": "Dynamic redirect QR code with editable target URL, custom visual styling, and active/paused control.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9][a-z0-9_-]{0,62}[a-z0-9]$" },
+        "titleMn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "targetUrl": { "type": "string", "minLength": 1, "maxLength": 1000, "pattern": "^(/|/[a-zA-Z0-9_\\-?#][a-zA-Z0-9_\\-/?=&#.%]*|#[a-zA-Z0-9_\\-]+|https?://[^\\s]+)$" },
+        "category": { "type": "string", "enum": ["campaign", "event", "project", "report", "volunteer", "general"] },
+        "note": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "fgColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "bgColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "includeLogo": { "type": "boolean" },
+        "errorLevel": { "type": "string", "enum": ["M", "Q", "H"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "titleMn",
+        "titleEn",
+        "targetUrl",
+        "category",
+        "note",
+        "fgColor",
+        "bgColor",
+        "includeLogo",
+        "errorLevel",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QrScanEvent": {
+      "title": "QrScanEvent",
+      "description": "Privacy-safe, non-PII dynamic QR code scan telemetry event.",
+      "type": "object",
+      "properties": {
+        "qrId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9][a-z0-9_-]{0,62}[a-z0-9]$" },
+        "viewport": { "type": "string", "enum": ["mobile", "desktop"] },
+        "language": { "type": "string", "enum": ["mn", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["qrId", "viewport", "language", "createdAt"]
     }
   },
   "firestore": {
@@ -707,6 +754,14 @@
     "/setup_lock/{lockId}": {
       "schema": { "$ref": "#/entities/SetupLock" },
       "description": "Immutable first-owner bootstrap lock for freshly copied template databases (owner)."
+    },
+    "/qr_codes/{qrId}": {
+      "schema": { "$ref": "#/entities/DynamicQrCode" },
+      "description": "Dynamic QR shortlinks keyed by slug for instant redirect resolution and admin management."
+    },
+    "/qr_scans/{scanId}": {
+      "schema": { "$ref": "#/entities/QrScanEvent" },
+      "description": "Non-PII dynamic QR code scan logs (public create for active QR links, admin-only reads and cleanup)."
     }
   }
 }

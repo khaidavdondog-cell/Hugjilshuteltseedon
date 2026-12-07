@@ -584,6 +584,55 @@ service cloud.firestore {
         && data.claimedAt is timestamp;
     }
 
+    function validQrSlug(val) {
+      return val is string
+        && val.size() >= 2
+        && val.size() <= 64
+        && val.matches('^[a-z0-9][a-z0-9_\\-]{0,62}[a-z0-9]$');
+    }
+
+    function validQrTargetUrl(val) {
+      return val is string
+        && val.size() >= 1
+        && val.size() <= 1000
+        && val.matches('^(/|/[a-zA-Z0-9_\\-?#][a-zA-Z0-9_\\-/?=&#.%]*|#[a-zA-Z0-9_\\-]+|https?://[^\\s]+)$');
+    }
+
+    function isValidDynamicQrCode(data) {
+      return data.keys().hasAll([
+          'slug', 'titleMn', 'titleEn', 'targetUrl', 'category', 'note',
+          'fgColor', 'bgColor', 'includeLogo', 'errorLevel', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'titleMn', 'titleEn', 'targetUrl', 'category', 'note',
+          'fgColor', 'bgColor', 'includeLogo', 'errorLevel', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && validQrSlug(data.slug)
+        && validStr(data.titleMn, 1, 140)
+        && validStr(data.titleEn, 1, 140)
+        && validQrTargetUrl(data.targetUrl)
+        && data.category in ['campaign', 'event', 'project', 'report', 'volunteer', 'general']
+        && validStr(data.note, 0, 300)
+        && validHexColor(data.fgColor)
+        && validHexColor(data.bgColor)
+        && data.includeLogo is bool
+        && data.errorLevel in ['M', 'Q', 'H']
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQrScanEvent(data) {
+      return data.keys().hasAll(['qrId', 'viewport', 'language', 'createdAt'])
+        && data.keys().hasOnly(['qrId', 'viewport', 'language', 'createdAt'])
+        && validQrSlug(data.qrId)
+        && data.viewport in ['mobile', 'desktop']
+        && data.language in ['mn', 'en']
+        && data.createdAt is timestamp;
+    }
+
     // 4. Collection Rules
 
     match /site_settings/{settingId} {
@@ -957,6 +1006,42 @@ service cloud.firestore {
         && incoming().claimedAt == request.time;
       allow update: if false;
       allow delete: if false;
+    }
+
+    // Dynamic QR Codes: public single-doc lookup by slug for redirect resolution; admin-only management & listing
+    match /qr_codes/{qrId} {
+      allow get: if isValidId(qrId) && validQrSlug(qrId);
+      allow list: if isAdmin();
+      allow create: if isValidId(qrId)
+        && isValidDynamicQrCode(incoming())
+        && incoming().slug == qrId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(qrId)
+        && isValidDynamicQrCode(incoming())
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleMn', 'titleEn', 'targetUrl', 'category', 'note',
+          'fgColor', 'bgColor', 'includeLogo', 'errorLevel', 'active', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(qrId) && isAdmin();
+    }
+
+    // Privacy-safe Dynamic QR Scan Logs: public create only for active QR codes; admin-only reads & cleanup
+    match /qr_scans/{scanId} {
+      allow get: if isValidId(scanId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(scanId)
+        && isValidQrScanEvent(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/qr_codes/$(incoming().qrId))
+        && get(/databases/$(database)/documents/qr_codes/$(incoming().qrId)).data.active == true;
+      allow update: if false;
+      allow delete: if isValidId(scanId) && isAdmin();
     }
   }
 }

@@ -24,6 +24,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  QrCode,
   RefreshCw,
   RotateCcw,
   Search,
@@ -46,6 +47,7 @@ import { AdminDesignStudio } from './AdminDesignStudio';
 import { AdminEngagementAnalytics } from './AdminEngagementAnalytics';
 import { AdminFaqManager } from './AdminFaqManager';
 import { AdminInboxManager } from './AdminInboxManager';
+import { AdminQrManager } from './AdminQrManager';
 import { AdminSeoMetadata } from './AdminSeoMetadata';
 import { AdminSystemTools } from './AdminSystemTools';
 import { AdminTemplateExport } from './AdminTemplateExport';
@@ -78,6 +80,7 @@ type AdminTab =
   | 'overview'
   | 'inbox'
   | 'analytics'
+  | 'qr'
   | 'projects'
   | 'news'
   | 'partners'
@@ -131,6 +134,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToSite }) 
     messages,
     subscribers,
     analyticsEvents,
+    qrCodes,
     isUsingDemoFallback,
     seeding,
     seedDemoDataToFirestore,
@@ -851,6 +855,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToSite }) 
           badge: totalInboxPending > 0 ? totalInboxPending : undefined,
         },
         { id: 'analytics', label: t.admin.tabs.analytics, icon: <Activity className="w-4 h-4" /> },
+        {
+          id: 'qr',
+          label: t.admin.tabs.qr,
+          icon: <QrCode className="w-4 h-4" />,
+          count: qrCodes.length,
+        },
       ],
     },
     {
@@ -2689,6 +2699,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToSite }) 
 
           {/* TAB: ENGAGEMENT ANALYTICS */}
           {activeTab === 'analytics' && <AdminEngagementAnalytics />}
+
+          {/* TAB: DYNAMIC QR STUDIO */}
+          {activeTab === 'qr' && <AdminQrManager onConfirmDelete={setConfirmDeleteTarget} />}
 
           {/* TAB: DESIGN STUDIO */}
           {activeTab === 'design' && <AdminDesignStudio />}
